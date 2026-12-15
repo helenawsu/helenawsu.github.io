@@ -9,11 +9,11 @@
 <p><b id="stat"></b></p>
 
 <p><label for="dt">Date</label><input type="date" id="dt">
-<button id="play">Play day</button></p>
+<button id="play">Play day</button> <button id="playm">Play months</button></p>
 <p><label for="t">Time</label><input type="range" id="t" min="300" max="1260" step="2" value="480"><span id="tm"></span></p>
 <p>Window faces 76° (iPhone compass).</p>
 <p id="sum"></p>
-<p>Model: window centered in a 173″ wide wall. Side walls are 48″ from each window edge. Window 77″ wide × 31″ tall, sill 49″ up. Roof edge 24.8″ out, 7.7″ above window top. Plant = 11″ sphere on a platform 36″ up, 97″ into the room, center 48″ left of the window's left edge. The platform sticks out from the left side wall, so the plant overlaps the wall line. Sun times count when any part of the plant gets direct sun. Trees, fences and neighbors are not modeled. Wall thickness ignored.</p>
+<p>Model: window centered in a 173″ wide wall. Side walls are 48″ from each window edge. Window 77″ wide × 31″ tall, sill 49″ up. Roof edge 24.8″ out, 7.7″ above window top. Plant = 11″ sphere on a platform 36″ up, 97″ into the room, center 48″ left of the window's left edge. The platform sticks out from the left side wall, so the plant overlaps the wall line. Play months runs through the 21st of each month. Sun times count when any part of the plant gets direct sun. Trees, fences and neighbors are not modeled. Wall thickness ignored.</p>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
@@ -109,8 +109,13 @@ function day(){
 $('t').addEventListener('input',update);
 $('dt').addEventListener('change',()=>{day();update();});
 let playing=null;
-$('play').addEventListener('click',()=>{if(playing){clearInterval(playing);playing=null;$('play').textContent='Play day';return;}
+function stop(){clearInterval(playing);playing=null;$('play').textContent='Play day';$('playm').textContent='Play months';}
+$('play').addEventListener('click',()=>{const was=$('play').textContent!=='Play day';stop();if(was)return;
  $('play').textContent='Pause';playing=setInterval(()=>{const t=$('t');let v=+t.value+4;if(v>1260)v=300;t.value=v;update();},60);});
+$('playm').addEventListener('click',()=>{const was=$('playm').textContent!=='Play months';stop();if(was)return;
+ const y=$('dt').value.slice(0,4);let mo=0;
+ const go=()=>{$('dt').value=y+'-'+String(mo+1).padStart(2,'0')+'-21';$('playm').textContent='Stop ('+$('dt').value+')';$('t').value=300;day();update();};
+ go();playing=setInterval(()=>{const t=$('t');let v=+t.value+8;if(v>1260){mo++;if(mo>11){stop();return;}go();return;}t.value=v;update();},40);});
 size();day();update();
 (function loop(){requestAnimationFrame(loop);ctl.update();ren.render(scene,cam);})();
 }
