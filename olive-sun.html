@@ -60,7 +60,7 @@ $('dt').value=today();
 const view=$('view');
 const ren=new THREE.WebGLRenderer({antialias:true});ren.shadowMap.enabled=true;ren.shadowMap.type=THREE.PCFSoftShadowMap;
 ren.setPixelRatio(Math.min(devicePixelRatio,2));view.prepend(ren.domElement);$('load').remove();
-const scene=new THREE.Scene();scene.background=new THREE.Color(0x0e1a40);
+const scene=new THREE.Scene();scene.background=new THREE.Color(0xffffff);
 const cam=new THREE.PerspectiveCamera(50,1,1,3000);cam.position.set(140,150,230);
 const ctl=new THREE.OrbitControls(cam,ren.domElement);ctl.target.set(-30,45,40);ctl.enableDamping=true;ctl.update();
 const W=(l,z,f)=>new THREE.Vector3(-l,z,-f);
@@ -85,7 +85,7 @@ sunL.target.position.set(0,40,60);scene.add(sunL,sunL.target);
 const sunBall=new THREE.Mesh(new THREE.SphereGeometry(10,20,12),new THREE.MeshBasicMaterial({color:0xf7e463}));scene.add(sunBall);
 const rayG=new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(),new THREE.Vector3()]);
 const ray=new THREE.Line(rayG,new THREE.LineBasicMaterial({color:0xe8452c}));scene.add(ray);
-const grid=new THREE.GridHelper(400,20,0x2d3c78,0x1c2858);grid.position.y=.05;scene.add(grid);
+const grid=new THREE.GridHelper(400,20,0xbbbbbb,0xdddddd);grid.position.y=.05;scene.add(grid);
 function size(){const w=view.clientWidth||innerWidth,h=Math.round(Math.min(560,Math.max(320,innerHeight*.6)));ren.setSize(w,h);cam.aspect=w/h;cam.updateProjectionMatrix();}
 addEventListener('resize',size);
 function update(){
