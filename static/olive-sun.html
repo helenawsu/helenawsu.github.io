@@ -12,8 +12,9 @@
 <button id="play">Play day</button> <button id="playm">Play months</button></p>
 <p><label for="t">Time</label><input type="range" id="t" min="300" max="1260" step="2" value="480"><span id="tm"></span></p>
 <p>Window faces 76° (iPhone compass).</p>
+<p>Mirror: <button data-m="A">A: year-round</button> <button data-m="B">B: winter</button> <button data-m="off">No mirror</button></p>
 <p id="sum"></p>
-<p>Model: window centered in a 173″ wide wall. Side walls are 48″ from each window edge. Window 77″ wide × 31″ tall, sill 49″ up. Roof edge 24.8″ out, 7.7″ above window top. Plant = 11″ sphere on a platform 36″ up, 97″ into the room, center 48″ left of the window's left edge. The platform sticks out from the left side wall, so the plant overlaps the wall line. Play months runs through the 21st of each month. Sun times count when any part of the plant gets direct sun. Trees, fences and neighbors are not modeled. Wall thickness ignored.</p>
+<p>Model: window centered in a 173″ wide wall. Side walls are 48″ from each window edge. Window 77″ wide × 31″ tall, sill 49″ up. Roof edge 24.8″ out, 7.7″ above window top. Plant = 11″ sphere on a platform 36″ up, 97″ into the room, center 48″ left of the window's left edge. The platform sticks out from the left side wall, so the plant overlaps the wall line. Mirror is 18″×18″ and turns to bounce sun onto the plant. Spot A: 10″ inside the glass, 24″ right of window center, 54″ up. Spot B: 10″ inside, 48″ left of window center, 48″ up. Orange lines show sun in and beam out. Play months runs through the 21st of each month. Sun times count when any part of the plant gets direct sun. Trees, fences and neighbors are not modeled. Wall thickness ignored.</p>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
@@ -78,6 +79,13 @@ for(const sx of [RL-1,RR+1]){const m=box(2,RH,RD,sx,RH/2,RD/2,wc,false).material
 const P=W(C.l,0,C.f);
 const pot=new THREE.Mesh(new THREE.BoxGeometry(16,2,16),mat(0x8a6a48));pot.position.set(P.x,35,P.z);pot.castShadow=pot.receiveShadow=true;scene.add(pot);
 const plant=new THREE.Mesh(new THREE.SphereGeometry(RAD,32,20),mat(0x6f9a3c));plant.position.copy(W(C.l,C.z,C.f));plant.castShadow=plant.receiveShadow=true;scene.add(plant);
+const MS={A:{f:-10,l:-24,z:54},B:{f:-10,l:48,z:48}};let MK='A';
+const mir=new THREE.Mesh(new THREE.BoxGeometry(18,18,.6),new THREE.MeshPhongMaterial({color:0xcfe3f0,shininess:120,specular:0xffffff}));mir.castShadow=true;scene.add(mir);
+const spot=new THREE.SpotLight(0xfff1c4,0,800,.05,.3,0);scene.add(spot,spot.target);spot.target.position.copy(plant.position);
+const mk=c=>{const l=new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(),new THREE.Vector3()]),new THREE.LineBasicMaterial({color:c}));scene.add(l);return l;};
+const inRay=mk(0xf0a020),outRay=mk(0xf0a020);
+function ptLit(p,S){if(S.f<=0.01)return false;const t=-p.f/S.f,y=p.l+t*S.l,z=p.z+t*S.z;return Math.abs(y)<=HW&&z>=WB&&z<=WT&&z+EX*S.z/S.f<EZ;}
+function mirCos(p,S){const T={f:C.f-p.f,l:C.l-p.l,z:C.z-p.z},d=Math.hypot(T.f,T.l,T.z);return Math.sqrt(Math.max(0,(1+(S.f*T.f+S.l*T.l+S.z*T.z)/d)/2));}
 scene.add(new THREE.HemisphereLight(0x9fb4ff,0x3a3020,.45));
 const sunL=new THREE.DirectionalLight(0xfff1c4,1.3);sunL.castShadow=true;
 sunL.shadow.mapSize.set(2048,2048);Object.assign(sunL.shadow.camera,{left:-260,right:260,top:260,bottom:-260,near:1,far:1400});sunL.shadow.bias=-0.0006;
@@ -99,13 +107,22 @@ function update(){
  const a=plant.position,b=a.clone().addScaledVector(dir,420);
  rayG.setFromPoints([a,b]);ray.visible=up;ray.material.color.set(fr>0?0x8fd46b:0xe8452c);
  plant.material.emissive.set(fr>0?0x3a5a10:0x000000);
- $('stat').textContent=!up?'Sun is below the horizon':S.f<=0.01?'Sun is behind the house':fr>0?`Sun on plant: ${Math.round(fr*100)}% of lit side`:'No direct sun on plant';}
+ let mt='';const M=MS[MK];mir.visible=!!M;inRay.visible=outRay.visible=false;spot.intensity=0;
+ if(M){const mp=W(M.l,M.z,M.f);mir.position.copy(mp);spot.position.copy(mp);
+  if(up&&ptLit(M,S)){const toP=plant.position.clone().sub(mp).normalize();mir.lookAt(mp.clone().add(dir.clone().add(toP).normalize()));
+   const c=mirCos(M,S);spot.intensity=1.2;spot.angle=Math.atan(9*Math.sqrt(c)/mp.distanceTo(plant.position));
+   inRay.geometry.setFromPoints([mp.clone().addScaledVector(dir,300),mp]);outRay.geometry.setFromPoints([mp,plant.position]);inRay.visible=outRay.visible=true;
+   mt=` · Mirror ${MK} in sun, ${Math.round(c*100)}% of its area faces the sun`;}
+  else{mir.lookAt(mp.clone().add(new THREE.Vector3(0,1,0)));mt=` · Mirror ${MK} in shade, lying flat`;}}
+ $('stat').textContent=(!up?'Sun is below the horizon':S.f<=0.01?'Sun is behind the house':fr>0?`Sun on plant: ${Math.round(fr*100)}% of lit side`:'No direct sun on plant')+mt;}
 function day(){
- let segs=[],on=null,tot=0;
+ let segs=[],on=null,tot=0,mm=0,me=0;const M=MS[MK];
  for(let m=300;m<=1260;m+=2){const s=sun(utcMs($('dt').value,m)),fr=litFrac(local(s),s.el);
+  if(M&&s.el>0){const S2=local(s);if(ptLit(M,S2)){mm+=2;me+=2*mirCos(M,S2);}}
   if(fr>0){tot+=2;if(on===null)on=m;}else if(on!==null){segs.push([on,m]);on=null;}}
  if(on!==null)segs.push([on,1262]);
- $('sum').textContent=segs.length?`Plant gets direct sun ${segs.map(([a,b])=>fmt(a)+'–'+fmt(b)).join(', ')}, about ${tot} min total.`:'No direct sun on the plant this day.';}
+ $('sum').textContent=segs.length?`Plant gets direct sun ${segs.map(([a,b])=>fmt(a)+'–'+fmt(b)).join(', ')}, about ${tot} min total.`:'No direct sun on the plant this day.';
+ if(M)$('sum').textContent+=` Mirror ${MK} is in sun about ${mm} min, sending the equal of ${Math.round(me)} min of full sun on an area the mirror's size.`;}
 $('t').addEventListener('input',update);
 $('dt').addEventListener('change',()=>{day();update();});
 let playing=null;
@@ -116,6 +133,8 @@ $('playm').addEventListener('click',()=>{const was=$('playm').textContent!=='Pla
  const y=$('dt').value.slice(0,4);let mo=0;
  const go=()=>{$('dt').value=y+'-'+String(mo+1).padStart(2,'0')+'-21';$('playm').textContent='Stop ('+$('dt').value+')';$('t').value=300;day();update();};
  go();playing=setInterval(()=>{const t=$('t');let v=+t.value+8;if(v>1260){mo++;if(mo>11){stop();return;}go();return;}t.value=v;update();},40);});
+document.querySelectorAll('[data-m]').forEach(b=>b.addEventListener('click',()=>{MK=b.dataset.m;document.querySelectorAll('[data-m]').forEach(x=>x.disabled=x===b);day();update();}));
+document.querySelector('[data-m=A]').disabled=true;
 size();day();update();
 (function loop(){requestAnimationFrame(loop);ctl.update();ren.render(scene,cam);})();
 }
